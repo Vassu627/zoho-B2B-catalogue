@@ -1,0 +1,9 @@
+{
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/prototype/index.html",
+      "permanent": false
+    }
+  ]
+}
