@@ -1,0 +1,76 @@
+// Function: syncMaskedProduct
+// Return type: void
+// Argument: plantId (Number)
+// If the editor already declared the function, paste only the lines inside the braces.
+//
+// Reads the vault row, then builds the Commerce body from four locals:
+// nodeId, dosage, certification, moq. Confidential fields are read only to
+// reject a payload that contains them. They are not concatenated into json.
+
+void syncMaskedProduct(int plantId)
+{
+	plant = Plants[ID == plantId];
+	if(plant.count() == 0)
+	{
+		info "No plant for id " + plantId;
+		return;
+	}
+	nodeId = ifnull(plant.Node_ID, "");
+	dosage = ifnull(plant.Dosage_Form, "");
+	certification = ifnull(plant.Certification, "");
+	moq = ifnull(plant.MOQ, "");
+	if(nodeId == "" || dosage == "" || certification == "" || moq == "")
+	{
+		info "Public fields are incomplete. Nothing was sent.";
+		return;
+	}
+	desc = "Dosage form: " + dosage + ". Certification: " + certification + ". MOQ: " + moq + ".";
+	urlHandle = nodeId.toLowerCase();
+	json = "{\"name\":\"" + nodeId + "\",\"url\":\"" + urlHandle + "\",\"show_in_storefront\":true,\"brand\":\"JollyRx\",\"product_short_description\":\"" + desc + "\",\"product_description\":\"" + desc + "\",\"variants\":[{\"sku\":\"" + nodeId + "\",\"rate\":\"0\"}]}";
+	blob = json.toLowerCase();
+	secretName = ifnull(plant.Real_Plant_Name, "").toLowerCase();
+	secretAddress = ifnull(plant.Factory_Address, "").toLowerCase();
+	secretLicense = ifnull(plant.Drug_License, "").toLowerCase();
+	secretMolecule = ifnull(plant.Molecule, "").toLowerCase();
+	blocked = false;
+	if(secretName.length() > 0 && blob.contains(secretName))
+	{
+		blocked = true;
+	}
+	if(secretAddress.length() > 0 && blob.contains(secretAddress))
+	{
+		blocked = true;
+	}
+	if(secretLicense.length() > 0 && blob.contains(secretLicense))
+	{
+		blocked = true;
+	}
+	if(secretMolecule.length() > 0 && blob.contains(secretMolecule))
+	{
+		blocked = true;
+	}
+	if(json.contains("Real_Plant_Name") || json.contains("Factory_Address") || json.contains("Drug_License") || json.contains("Site_Master"))
+	{
+		blocked = true;
+	}
+	if(blocked)
+	{
+		insert into Masked_Sync_Log
+		[
+			Node_ID = nodeId
+			Payload_JSON = "BLOCKED. The payload was discarded and nothing was sent to Commerce."
+			Status = "Blocked"
+		];
+		info "Sync blocked for " + nodeId;
+		return;
+	}
+	logId = insert into Masked_Sync_Log
+	[
+		Node_ID = nodeId
+		Payload_JSON = json
+		Status = "Ready"
+	];
+	info "Masked payload stored. logId=" + logId;
+	// After the Commerce connection exists, paste 05_push_to_commerce.deluge here,
+	// before the closing brace. Until then this log row is the masked contract.
+}

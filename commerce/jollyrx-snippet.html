@@ -1,0 +1,388 @@
+<!--
+  JollyRx storefront mask.
+  Paste this once into Zoho Commerce → Settings → Storefront → Code → Footer Code.
+  Replace data-publish-url with the published RFQ_Inquiries permalink from Creator.
+  Do not also paste it into Header Code or a second section.
+-->
+<div id="jollyrx-root" hidden data-publish-url="https://creatorapp.zohopublic.in/YOUR_OWNER/jollyrx_plant_vault/form-perma/RFQ_Inquiries/PASTE_PRIVATE_LINK"></div>
+
+<div id="jollyrx-modal" hidden>
+  <div class="jollyrx-dialog" role="dialog" aria-modal="true" aria-labelledby="jollyrx-title">
+    <button type="button" class="jollyrx-close" data-close aria-label="Close">×</button>
+    <p class="jollyrx-kicker">JollyRx</p>
+    <h2 id="jollyrx-title">RFQ</h2>
+    <p class="jollyrx-node">Node <strong data-node>—</strong></p>
+    <p class="jollyrx-specs" data-specs></p>
+    <form>
+      <label>Buyer Name <input name="buyerName" autocomplete="name" required></label>
+      <label>Email <input name="email" type="email" autocomplete="email" required></label>
+      <label>Target Qty <input name="targetQty" inputmode="numeric" required></label>
+      <p class="jollyrx-error" data-error></p>
+      <button type="submit">RFQ Submit</button>
+    </form>
+    <p class="jollyrx-success" data-success hidden></p>
+    <iframe title="Zoho Creator RFQ" data-fallback hidden></iframe>
+  </div>
+</div>
+
+<style>
+  .jollyrx-rfq-btn {
+    appearance: none;
+    border: 0;
+    cursor: pointer;
+    border-radius: 999px;
+    padding: 0.85rem 1.15rem;
+    font: 700 0.95rem/1 "Segoe UI", Calibri, sans-serif;
+    color: #07111f;
+    background: linear-gradient(90deg, #7af0ff, #d9b0ff 55%, #ff8ae2);
+  }
+  .product-price,
+  .product__price,
+  .price-item,
+  .selling-price,
+  .product-selling-price,
+  .zc-product-price,
+  .product-card-price,
+  .price-range {
+    display: none !important;
+  }
+  #jollyrx-modal[hidden] { display: none !important; }
+  #jollyrx-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgba(4, 8, 18, 0.72);
+  }
+  .jollyrx-dialog {
+    position: relative;
+    width: min(420px, 100%);
+    padding: 1.25rem 1.25rem 1.1rem;
+    border-radius: 22px;
+    color: #eef6ff;
+    background:
+      linear-gradient(#10182b, #10182b) padding-box,
+      linear-gradient(135deg, #7af0ff, #9b7bff 45%, #ff8ae2) border-box;
+    border: 1px solid transparent;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+    font: 16px/1.45 "Segoe UI", Calibri, sans-serif;
+  }
+  .jollyrx-kicker { margin: 0; letter-spacing: 0.16em; text-transform: uppercase; font-size: 0.72rem; color: #9eb4d4; }
+  .jollyrx-dialog h2 { margin: 0.15rem 0 0.35rem; font-size: 1.7rem; }
+  .jollyrx-node { margin: 0; color: #ff8ae2; font-weight: 700; }
+  .jollyrx-specs { margin: 0.35rem 0 0.9rem; color: #b7c7de; }
+  .jollyrx-dialog form { display: grid; gap: 0.7rem; }
+  .jollyrx-dialog label { display: grid; gap: 0.3rem; font-size: 0.92rem; }
+  .jollyrx-dialog input {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #2a3b5c;
+    border-radius: 10px;
+    padding: 0.7rem 0.75rem;
+    background: #0b1222;
+    color: #f4f8ff;
+    font: inherit;
+  }
+  .jollyrx-dialog button[type="submit"],
+  .jollyrx-dialog .jollyrx-linkish {
+    border: 0;
+    border-radius: 10px;
+    padding: 0.8rem 1rem;
+    font: 700 1rem/1 "Segoe UI", Calibri, sans-serif;
+    color: white;
+    background: #2f6bff;
+    cursor: pointer;
+  }
+  .jollyrx-close {
+    position: absolute;
+    top: 0.7rem;
+    right: 0.7rem;
+    width: 2rem;
+    height: 2rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #d5e4ff;
+    font-size: 1.4rem;
+    cursor: pointer;
+  }
+  .jollyrx-error { min-height: 1.2rem; margin: 0; color: #ff8aa4; }
+  .jollyrx-success { margin: 0.8rem 0 0; }
+  #jollyrx-modal iframe {
+    width: 100%;
+    height: 460px;
+    margin-top: 0.8rem;
+    border: 0;
+    border-radius: 12px;
+    background: white;
+  }
+</style>
+
+<script>
+(function () {
+  if (window.__jollyrx) return;
+  window.__jollyrx = true;
+
+  var BUY_LABEL = /add to cart|buy now|buy it now/i;
+  var root = document.getElementById("jollyrx-root");
+  var modal = document.getElementById("jollyrx-modal");
+  var form = modal.querySelector("form");
+  var errorNode = modal.querySelector("[data-error]");
+  var successNode = modal.querySelector("[data-success]");
+  var frame = modal.querySelector("[data-fallback]");
+  var lastTrigger = null;
+
+  function parseSpecs(text) {
+    var source = text || "";
+    var node = source.match(/NODE-[A-Z]{2}-\d{2,}/);
+    var dosage = source.match(/Dosage form:\s*([^.\n]+)/i);
+    var certification = source.match(/Certification:\s*([^.\n]+)/i);
+    var moq = source.match(/MOQ:\s*([0-9,]+)/i);
+    return {
+      nodeId: node ? node[0] : "",
+      dosageForm: dosage ? dosage[1].trim() : "",
+      certification: certification ? certification[1].trim() : "",
+      moq: moq ? moq[1].replace(/,/g, "") : ""
+    };
+  }
+
+  function specsFor(el) {
+    var scope = el.closest("article, li, .product-card, .product-item, [data-product-id], form") || el.parentElement;
+    var specs = parseSpecs(scope ? scope.innerText : "");
+    if (!specs.nodeId && scope) {
+      var heading = scope.querySelector("h1, h2, h3, h4");
+      var headingMatch = heading ? heading.textContent.match(/NODE-[A-Z]{2}-\d{2,}/) : null;
+      if (headingMatch) specs.nodeId = headingMatch[0];
+    }
+    if (!specs.nodeId) {
+      var pageHeading = document.querySelector("h1");
+      var pageMatch = pageHeading ? pageHeading.textContent.match(/NODE-[A-Z]{2}-\d{2,}/) : null;
+      if (pageMatch) specs.nodeId = pageMatch[0];
+      if (!specs.dosageForm && pageMatch) {
+        var pageSpecs = parseSpecs(document.body.innerText);
+        specs.dosageForm = pageSpecs.dosageForm;
+        specs.certification = pageSpecs.certification;
+        specs.moq = pageSpecs.moq;
+      }
+    }
+    return specs;
+  }
+
+  function hidePrices(scope) {
+    var selectors = ".price, .product-price, .product__price, .price-item, .selling-price, .product-selling-price, .zc-product-price, [data-product-price], [data-price]";
+    scope.querySelectorAll(selectors).forEach(function (el) {
+      if (el.closest("#jollyrx-modal")) return;
+      if ((el.textContent || "").trim().length > 80) return;
+      el.style.setProperty("display", "none", "important");
+    });
+    var money = /(?:₹|Rs\.?|INR|\$|€|£)\s*[0-9]/;
+    scope.querySelectorAll("span, bdi, p, s, del, small, strong").forEach(function (el) {
+      if (el.closest("#jollyrx-modal") || el.children.length > 0) return;
+      var text = (el.textContent || "").trim();
+      if (text.length > 24) return;
+      if (money.test(text) || /^free$/i.test(text)) {
+        el.style.setProperty("display", "none", "important");
+      }
+    });
+  }
+
+  function labelOf(el) {
+    return (el.getAttribute("aria-label") || el.value || el.textContent || "").replace(/\s+/g, " ").trim();
+  }
+
+  function upgrade(scope) {
+    var replaced = 0;
+    hidePrices(scope);
+    scope.querySelectorAll("button, a, input[type='submit'], input[type='button']").forEach(function (el) {
+      if (el.closest("#jollyrx-modal") || el.classList.contains("jollyrx-rfq-btn")) return;
+      var label = labelOf(el);
+      var marked = el.hasAttribute("data-add-to-cart") || /(^|\s)(add-to-cart|addtocart)(\s|$)/i.test(el.className || "");
+      if (label.length > 48 || (!BUY_LABEL.test(label) && !marked)) return;
+      var specs = specsFor(el);
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "jollyrx-rfq-btn";
+      button.textContent = "Request Quote (RFQ)";
+      button.dataset.nodeId = specs.nodeId;
+      button.dataset.dosage = specs.dosageForm;
+      button.dataset.certification = specs.certification;
+      button.dataset.moq = specs.moq;
+      el.replaceWith(button);
+      replaced += 1;
+    });
+    return replaced;
+  }
+
+  function publishConfig() {
+    var raw = (root.getAttribute("data-publish-url") || "").trim();
+    if (!raw || raw.indexOf("YOUR_OWNER") !== -1 || raw.indexOf("PASTE_PRIVATE_LINK") !== -1) return null;
+    var url;
+    try { url = new URL(raw); } catch (error) { return null; }
+    var parts = url.pathname.split("/").filter(Boolean);
+    if (parts.length < 5 || (parts[2] !== "form-perma" && parts[2] !== "form-embed")) return null;
+    return {
+      page: url.origin + url.pathname,
+      owner: parts[0],
+      app: parts[1],
+      form: parts[3],
+      privateLink: parts[4],
+      apiHost: "https://www.zohoapis." + url.host.replace(/^creatorapp\.zohopublic\./, "")
+    };
+  }
+
+  function closeModal() {
+    modal.hidden = true;
+    document.documentElement.style.overflow = "";
+    if (lastTrigger) lastTrigger.focus();
+  }
+
+  function openModal(button) {
+    lastTrigger = button;
+    var nodeId = button.dataset.nodeId || "";
+    modal.querySelector("[data-node]").textContent = nodeId || "missing";
+    var bits = [];
+    if (button.dataset.dosage) bits.push(button.dataset.dosage);
+    if (button.dataset.certification) bits.push(button.dataset.certification);
+    if (button.dataset.moq) bits.push("MOQ " + Number(button.dataset.moq).toLocaleString("en-US"));
+    modal.querySelector("[data-specs]").textContent = bits.length
+      ? bits.join(" · ")
+      : "Dosage, certification, and MOQ are copied from the vault when this inquiry is logged.";
+    form.hidden = false;
+    form.reset();
+    successNode.hidden = true;
+    successNode.textContent = "";
+    errorNode.textContent = "";
+    frame.hidden = true;
+    frame.removeAttribute("src");
+    modal.hidden = false;
+    document.documentElement.style.overflow = "hidden";
+    form.elements.buyerName.focus();
+  }
+
+  function showEmbed(config, fields) {
+    var prefill = new URL(config.page);
+    prefill.searchParams.set("Node_ID", fields.nodeId);
+    prefill.searchParams.set("Buyer_Name", fields.buyerName);
+    prefill.searchParams.set("Email", fields.email);
+    prefill.searchParams.set("Target_Quantity", String(fields.targetQty));
+    prefill.searchParams.set("zc_Focus", "false");
+    frame.src = prefill.toString();
+    frame.hidden = false;
+    errorNode.textContent = "The browser blocked the direct Creator call. Submit the prefilled form below. It logs the same node.";
+  }
+
+  function creatorSucceeded(body) {
+    if (!body || typeof body !== "object") return false;
+    if (body.code === 3000) return true;
+    return Array.isArray(body.result) && body.result[0] && body.result[0].code === 3000;
+  }
+
+  function creatorMessage(body) {
+    if (body && typeof body.message === "string" && body.message) return body.message;
+    if (body && Array.isArray(body.result) && body.result[0] && body.result[0].message) return body.result[0].message;
+    return "Creator did not accept the inquiry.";
+  }
+
+  document.addEventListener("click", function (event) {
+    var open = event.target.closest(".jollyrx-rfq-btn");
+    if (open) {
+      event.preventDefault();
+      openModal(open);
+      return;
+    }
+    if (event.target.closest("[data-close]") || event.target === modal) closeModal();
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && !modal.hidden) closeModal();
+  });
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    errorNode.textContent = "";
+    var nodeId = (modal.querySelector("[data-node]").textContent || "").trim();
+    var buyerName = form.elements.buyerName.value.trim();
+    var email = form.elements.email.value.trim().toLowerCase();
+    var qty = Number(form.elements.targetQty.value);
+    var moq = Number((lastTrigger && lastTrigger.dataset.moq) || 0);
+    if (!/^NODE-[A-Z]{2}-\d{2,}$/.test(nodeId)) {
+      errorNode.textContent = "This product has no masked node id, so the inquiry was not sent.";
+      return;
+    }
+    if (buyerName.length < 2) {
+      errorNode.textContent = "Enter the buyer name.";
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      errorNode.textContent = "Enter a valid buyer email.";
+      return;
+    }
+    if (!Number.isInteger(qty) || qty <= 0) {
+      errorNode.textContent = "Enter a whole target quantity.";
+      return;
+    }
+    if (moq && qty < moq) {
+      errorNode.textContent = "Target quantity is below the MOQ for " + nodeId + " (" + moq.toLocaleString("en-US") + ").";
+      return;
+    }
+    var config = publishConfig();
+    if (!config) {
+      errorNode.textContent = "Paste the published RFQ permalink into data-publish-url in the footer snippet.";
+      return;
+    }
+    var submitButton = form.querySelector("[type='submit']");
+    submitButton.disabled = true;
+    var endpoint = config.apiHost + "/creator/v2.1/publish/" + encodeURIComponent(config.owner) + "/" + encodeURIComponent(config.app) + "/form/" + encodeURIComponent(config.form) + "?privatelink=" + encodeURIComponent(config.privateLink);
+    var fields = { nodeId: nodeId, buyerName: buyerName, email: email, targetQty: qty };
+    fetch(endpoint, {
+      method: "POST",
+      headers: { "Accept": "application/json", "Content-Type": "application/json" },
+      credentials: "omit",
+      body: JSON.stringify({
+        data: {
+          Node_ID: nodeId,
+          Buyer_Name: buyerName,
+          Email: email,
+          Target_Quantity: String(qty)
+        },
+        result: { message: true }
+      })
+    }).then(function (response) {
+      return response.json().then(function (body) { return { ok: response.ok, body: body }; });
+    }).then(function (result) {
+      if (!creatorSucceeded(result.body)) {
+        errorNode.textContent = creatorMessage(result.body);
+        return;
+      }
+      form.hidden = true;
+      successNode.hidden = false;
+      successNode.textContent = "Inquiry logged against " + nodeId + ".";
+    }).catch(function () {
+      showEmbed(config, fields);
+    }).finally(function () {
+      submitButton.disabled = false;
+    });
+  });
+
+  function start() {
+    var replacements = 0;
+    var windowStart = Date.now();
+    upgrade(document);
+    if (!document.body) return;
+    new MutationObserver(function () {
+      var now = Date.now();
+      if (now - windowStart > 1000) {
+        windowStart = now;
+        replacements = 0;
+      }
+      if (replacements > 20 || !modal.hidden) return;
+      replacements += upgrade(document);
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
+</script>

@@ -1,0 +1,5 @@
+// Plants → workflow "Created or Edited" → On Success → Deluge.
+// Create syncMaskedProduct first, then insert the call from the editor's
+// function picker if thisapp.syncMaskedProduct is not accepted as written.
+
+thisapp.syncMaskedProduct(input.ID);

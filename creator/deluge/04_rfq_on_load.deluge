@@ -1,0 +1,8 @@
+// RFQ_Inquiries → workflow "Created" → On Load → Deluge.
+// Hides the fields the vault fills in. The publish API can still omit them;
+// On Validate writes them after this. Admin reports keep the columns.
+
+hide Dosage_Form;
+hide Certification;
+hide MOQ_At_Submission;
+hide Source;

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JollyRx masked catalog</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07111f;
+      --card: #0e1a2d;
+      --line: rgba(146, 184, 230, 0.18);
+      --text: #e8f1ff;
+      --muted: #93a8c7;
+      --cyan: #7af0ff;
+      --pink: #ff8ae2;
+      --ok: #7dffa8;
+      --bad: #ff8aa4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font: 16px/1.5 "Segoe UI", Calibri, sans-serif;
+      background:
+        radial-gradient(900px 420px at 8% -10%, rgba(122, 240, 255, 0.16), transparent 55%),
+        radial-gradient(760px 380px at 100% 0%, rgba(255, 138, 226, 0.14), transparent 50%),
+        var(--bg);
+    }
+    header, main, footer { width: min(1120px, calc(100% - 2rem)); margin-inline: auto; }
+    header { padding: 1.6rem 0 0.4rem; }
+    .logo { margin: 0; font-size: clamp(2.4rem, 6vw, 4.2rem); font-weight: 800; letter-spacing: 0.08em; }
+    .logo span {
+      background: linear-gradient(90deg, var(--cyan), #b9a6ff 50%, var(--pink));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .subtitle { margin: 0.2rem 0 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: #d5e6ff; font-size: 0.82rem; }
+    #leak-banner {
+      margin: 0 0 1rem;
+      padding: 0.75rem 0.9rem;
+      border-radius: 12px;
+      background: #102033;
+    }
+    #leak-banner[data-state="pass"] { color: var(--ok); }
+    #leak-banner[data-state="fail"] { color: var(--bad); }
+    nav { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    nav button, .rfq-open, button[type="submit"], .secondary {
+      border: 1px solid var(--line);
+      background: #12233a;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 0.55rem 0.9rem;
+      font: 600 0.95rem/1 "Segoe UI", Calibri, sans-serif;
+      cursor: pointer;
+    }
+    nav button[aria-selected="true"] {
+      color: #07111f;
+      border-color: transparent;
+      background: linear-gradient(90deg, var(--cyan), #d9b0ff 55%, var(--pink));
+    }
+    .vault-layout, .split { display: grid; gap: 1rem; }
+    .vault-layout { grid-template-columns: 280px 1fr; }
+    .split { grid-template-columns: 1.1fr 0.9fr; align-items: start; }
+    .plant-tab, .vault-card, .catalog-card, .panel, pre {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+    }
+    #plant-list { display: grid; gap: 0.55rem; align-content: start; }
+    .plant-tab { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; width: 100%; text-align: left; padding: 0.8rem; }
+    .plant-tab span { color: var(--pink); font-weight: 700; }
+    .plant-tab[aria-current="true"] { outline: 1px solid var(--cyan); }
+    .vault-card { padding: 1rem 1rem 0.4rem; }
+    .vault-card.secret { box-shadow: inset 3px 0 0 #5ec8ff; }
+    .vault-card.public { box-shadow: inset 3px 0 0 var(--pink); }
+    h2, h3 { margin: 0 0 0.6rem; }
+    .panel h2, .vault-card h3 { font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+    dl { margin: 0; }
+    dl div { padding: 0.45rem 0; border-top: 1px solid var(--line); }
+    dt { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    dd { margin: 0.1rem 0 0; }
+    .mask-arrow { margin: 0.2rem 0; color: var(--cyan); font-weight: 700; }
+    .node-id { margin: 0 0 0.4rem; color: var(--pink); font-size: 1.8rem; font-weight: 800; }
+    .catalog { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.8rem; }
+    .catalog-card { padding: 1rem; }
+    .eyebrow { margin: 0; color: var(--muted); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
+    .catalog-card h3 { margin: 0.25rem 0 0.6rem; color: var(--pink); font-size: 1.35rem; }
+    .rfq-open, button[type="submit"] {
+      color: #07111f;
+      border: 0;
+      background: linear-gradient(90deg, var(--cyan), #d9b0ff 55%, var(--pink));
+    }
+    .panel { padding: 1rem; }
+    form { display: grid; gap: 0.7rem; }
+    label { display: grid; gap: 0.25rem; color: var(--muted); font-size: 0.85rem; }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.65rem 0.7rem;
+      background: #091422;
+      color: var(--text);
+      font: inherit;
+    }
+    textarea { min-height: 4.5rem; resize: vertical; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+    #draft-status, [data-error] { min-height: 1.4rem; margin: 0; color: var(--cyan); }
+    [data-error] { color: var(--bad); }
+    pre {
+      margin: 0;
+      padding: 1rem;
+      overflow: auto;
+      max-height: 460px;
+      white-space: pre-wrap;
+      font: 0.82rem/1.45 Consolas, "Courier New", monospace;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 0.55rem 0.4rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { color: var(--muted); font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; }
+    .empty { color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    dialog {
+      width: min(420px, calc(100% - 2rem));
+      padding: 1.2rem;
+      border: 1px solid transparent;
+      border-radius: 22px;
+      color: var(--text);
+      background:
+        linear-gradient(#10182b, #10182b) padding-box,
+        linear-gradient(135deg, var(--cyan), #9b7bff 45%, var(--pink)) border-box;
+    }
+    dialog::backdrop { background: rgba(4, 8, 18, 0.72); }
+    dialog h2 { margin: 0; font-size: 1.7rem; text-transform: none; letter-spacing: 0; color: var(--text); }
+    .dialog-head { display: flex; justify-content: space-between; align-items: start; }
+    .kicker { margin: 0; color: var(--muted); letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.72rem; }
+    .x {
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 1.4rem;
+      cursor: pointer;
+    }
+    .specs { margin: 0.2rem 0 0.8rem; color: var(--muted); }
+    .specs strong { color: var(--pink); }
+    footer { padding: 1.4rem 0 2rem; color: var(--muted); }
+    :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+    @media (max-width: 800px) {
+      .vault-layout, .split, .row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="logo">JOLLY<span>RX</span></p>
+    <p class="subtitle">B2B pharma CDMO and masked architecture</p>
+    <p id="leak-banner" role="status">Checking the public catalog…</p>
+    <nav aria-label="Prototype">
+      <button type="button" data-view="vault" aria-selected="true">Vault</button>
+      <button type="button" data-view="store" aria-selected="false">Storefront</button>
+      <button type="button" data-view="inquiries" aria-selected="false">Inquiries</button>
+      <button type="button" data-view="code" aria-selected="false">Running code</button>
+    </nav>
+  </header>
+  <main>
+    <section data-view-panel="vault">
+      <div class="vault-layout">
+        <div id="plant-list"></div>
+        <div id="plant-detail"></div>
+      </div>
+      <div class="split" style="margin-top: 1rem">
+        <section class="panel">
+          <h2>Add a fictional plant</h2>
+          <form id="draft-form">
+            <label>Real plant name <input name="realName" required></label>
+            <label>Factory address <textarea name="address" required></textarea></label>
+            <div class="row">
+              <label>Drug license <input name="license" required></label>
+              <label>Site master file <input name="smf" placeholder="Optional file name"></label>
+            </div>
+            <div class="row">
+              <label>Region
+                <select name="region" required>
+                  <option value="">Choose</option>
+                  <option>BD</option>
+                  <option>GJ</option>
+                  <option>MH</option>
+                  <option>AP</option>
+                </select>
+              </label>
+              <label>Molecule <input name="molecule" required></label>
+            </div>
+            <div class="row">
+              <label>Dosage form
+                <select name="dosageForm" required>
+                  <option>Tablets</option>
+                  <option>Capsules</option>
+                  <option>Injectables</option>
+                </select>
+              </label>
+              <label>Certification
+                <select name="certification" required>
+                  <option>WHO-GMP</option>
+                  <option>Schedule M</option>
+                </select>
+              </label>
+            </div>
+            <label>MOQ <input name="moq" inputmode="numeric" required value="10000"></label>
+            <p id="draft-status" role="status"></p>
+            <button type="submit">Save in the vault and publish the mask</button>
+          </form>
+        </section>
+        <section class="panel">
+          <h2>Masked sync payload</h2>
+          <pre id="payload"></pre>
+        </section>
+      </div>
+    </section>
+
+    <section data-view-panel="store" hidden>
+      <div id="storefront" class="catalog"></div>
+    </section>
+
+    <section data-view-panel="inquiries" hidden>
+      <div id="inquiry-list" class="table-wrap panel"></div>
+    </section>
+
+    <section data-view-panel="code" hidden>
+      <section class="panel">
+        <h2>Functions this page is running</h2>
+        <p class="empty">The Creator copies are in <code>creator/deluge</code>. The Commerce paste file is <code>commerce/jollyrx-snippet.html</code>.</p>
+        <pre id="code"></pre>
+      </section>
+    </section>
+  </main>
+  <footer>
+    <p>Mask partner plant data, publish only the node id and public specs, and route buyer RFQs back to the vault against that node.</p>
+  </footer>
+
+  <dialog id="rfq" aria-labelledby="rfq-title">
+    <div class="dialog-head">
+      <div>
+        <p class="kicker">JollyRx</p>
+        <h2 id="rfq-title">RFQ</h2>
+      </div>
+      <button type="button" class="x" data-close aria-label="Close">×</button>
+    </div>
+    <p class="specs">Node <strong data-node></strong><br><span data-dosage></span> · <span data-cert></span> · MOQ <span data-moq></span></p>
+    <form>
+      <label>Buyer Name <input name="buyerName" autocomplete="name" required></label>
+      <label>Email <input name="email" type="email" autocomplete="email" required></label>
+      <label>Target Qty <input name="targetQty" inputmode="numeric" required></label>
+      <p data-error role="alert"></p>
+      <button type="submit">RFQ Submit</button>
+    </form>
+    <div data-success hidden>
+      <p>Inquiry logged against <strong data-success-node></strong>.</p>
+      <button type="button" class="secondary" data-show-log>Open the inquiry log</button>
+    </div>
+  </dialog>
+
+  <script src="mask.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+// RFQ_Inquiries → workflow "Created" → On Validate → Deluge.
+// The published form accepts buyer name, email, quantity, and node id.
+// Dosage, certification, MOQ, and source are overwritten from the vault.
+// There is no field on this form for the plant name, address, license, or molecule.
+
+input.Node_ID = ifnull(input.Node_ID, "").trim().toUpperCase();
+input.Buyer_Name = ifnull(input.Buyer_Name, "").trim();
+input.Email = ifnull(input.Email, "").trim().toLowerCase();
+if(input.Node_ID.matches("^NODE-[A-Z]{2}-[0-9]{2,}$") == false)
+{
+	alert "Choose a masked node.";
+	cancel submit;
+}
+else if(input.Buyer_Name.length() < 2)
+{
+	alert "Enter the buyer name.";
+	cancel submit;
+}
+else if(input.Email.contains("@") == false || input.Email.contains(".") == false)
+{
+	alert "Enter a valid buyer email.";
+	cancel submit;
+}
+else if(input.Target_Quantity == null || input.Target_Quantity <= 0)
+{
+	alert "Enter a whole target quantity.";
+	cancel submit;
+}
+else
+{
+	plant = Plants[Node_ID == input.Node_ID];
+	if(plant.count() == 0)
+	{
+		alert "Unknown masked node. The inquiry was not logged.";
+		cancel submit;
+	}
+	else if(input.Target_Quantity < plant.MOQ)
+	{
+		alert "Target quantity is below the MOQ for " + input.Node_ID + " (" + plant.MOQ + ").";
+		cancel submit;
+	}
+	else
+	{
+		input.Dosage_Form = plant.Dosage_Form;
+		input.Certification = plant.Certification;
+		input.MOQ_At_Submission = plant.MOQ;
+		input.Source = "Zoho Commerce";
+	}
+}

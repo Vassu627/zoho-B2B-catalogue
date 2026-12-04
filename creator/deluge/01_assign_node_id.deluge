@@ -1,0 +1,75 @@
+// Plants → workflow "Created or Edited" → form event On Validate → Deluge.
+// Field link names: Region_Code, Node_ID. Form link name: Plants.
+//
+// The next number is the highest suffix already used for that region, plus one.
+// It is not row count + 1. The sample Gujarat plant is already NODE-GJ-02,
+// so a count of 1 would try to issue NODE-GJ-02 again.
+
+if(input.Region_Code == null || input.Region_Code == "")
+{
+	alert "Choose a region code.";
+	cancel submit;
+}
+else
+{
+	if(input.Node_ID == null || input.Node_ID == "")
+	{
+		maxSeq = 0;
+		existing = Plants[Region_Code == input.Region_Code];
+		for each plantRow in existing
+		{
+			if(plantRow.Node_ID != null && plantRow.Node_ID.contains("-"))
+			{
+				dash = plantRow.Node_ID.lastIndexOf("-");
+				suffixText = plantRow.Node_ID.subString(dash + 1, plantRow.Node_ID.length());
+				suffix = suffixText.toLong();
+				if(suffix > maxSeq)
+				{
+					maxSeq = suffix;
+				}
+			}
+		}
+		nextSeq = maxSeq + 1;
+		nextText = nextSeq.toString();
+		if(nextSeq < 10)
+		{
+			nextText = "0" + nextText;
+		}
+		input.Node_ID = "NODE-" + input.Region_Code + "-" + nextText;
+	}
+	prefix = "NODE-" + input.Region_Code + "-";
+	if(input.Node_ID.startsWith(prefix) == false)
+	{
+		alert "Masked Node ID must start with " + prefix;
+		cancel submit;
+	}
+}
+
+// Optional, for the recording: Plants → On User Input of Region_Code.
+// Paste only the block below. It has no cancel submit, so a half-filled form can still be edited.
+//
+// if(input.Region_Code != null && input.Region_Code != "" && (input.Node_ID == null || input.Node_ID == ""))
+// {
+// 	maxSeq = 0;
+// 	existing = Plants[Region_Code == input.Region_Code];
+// 	for each plantRow in existing
+// 	{
+// 		if(plantRow.Node_ID != null && plantRow.Node_ID.contains("-"))
+// 		{
+// 			dash = plantRow.Node_ID.lastIndexOf("-");
+// 			suffixText = plantRow.Node_ID.subString(dash + 1, plantRow.Node_ID.length());
+// 			suffix = suffixText.toLong();
+// 			if(suffix > maxSeq)
+// 			{
+// 				maxSeq = suffix;
+// 			}
+// 		}
+// 	}
+// 	nextSeq = maxSeq + 1;
+// 	nextText = nextSeq.toString();
+// 	if(nextSeq < 10)
+// 	{
+// 		nextText = "0" + nextText;
+// 	}
+// 	input.Node_ID = "NODE-" + input.Region_Code + "-" + nextText;
+// }

@@ -1,0 +1,4 @@
+Product Name,Product Handle,Product Description,Brand,Selling Price,SKU,Show in Store,On Sale,Qualified for Returns,SEO Title,SEO Description,Dosage Form,Certification,MOQ
+NODE-BD-01,node-bd-01,"Dosage form: Tablets. Certification: WHO-GMP. MOQ: 100000.",JollyRx,0,NODE-BD-01,YES,NO,NO,NODE-BD-01,Masked B2B formulation. Request a quote. No retail checkout.,Tablets,WHO-GMP,100000
+NODE-GJ-02,node-gj-02,"Dosage form: Tablets. Certification: Schedule M. MOQ: 50000.",JollyRx,0,NODE-GJ-02,YES,NO,NO,NODE-GJ-02,Masked B2B formulation. Request a quote. No retail checkout.,Tablets,Schedule M,50000
+NODE-MH-03,node-mh-03,"Dosage form: Injectables. Certification: WHO-GMP. MOQ: 25000.",JollyRx,0,NODE-MH-03,YES,NO,NO,NODE-MH-03,Masked B2B formulation. Request a quote. No retail checkout.,Injectables,WHO-GMP,25000

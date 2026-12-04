@@ -1,0 +1,54 @@
+// Paste this INSIDE syncMaskedProduct, after logId is created, only once a
+// Creator connection named jollyrx_commerce exists with scope ZohoCommerce.items.CREATE.
+// Saving a function that names a missing connection fails, so leave this out
+// until the connection is authorized.
+//
+// Replace the host and organization id. India: commerce.zoho.in
+// US: commerce.zoho.com    EU: commerce.zoho.eu    AU: commerce.zoho.com.au
+// The body is the json string already built from the public fields.
+
+commerceHost = "commerce.zoho.in";
+orgId = "PASTE_COMMERCE_ORGANIZATION_ID";
+if(orgId == "PASTE_COMMERCE_ORGANIZATION_ID")
+{
+	info "Commerce organization id is not set. Masked payload remains Ready.";
+	return;
+}
+try
+{
+	response = invokeurl
+	[
+		url: "https://" + commerceHost + "/store/api/v1/products"
+		type: POST
+		parameters: json
+		headers: {"Content-Type":"application/json","X-com-zoho-store-organizationid":orgId}
+		connection: "jollyrx_commerce"
+	];
+	logRow = Masked_Sync_Log[ID == logId];
+	if(response == null)
+	{
+		logRow.Status = "Ready";
+		logRow.Error_Message = "Commerce returned an empty response. Nothing confidential was included.";
+	}
+	else if(response.get("code") == 0 || response.get("code") == "0")
+	{
+		logRow.Status = "Sent";
+		logRow.Response_Body = response.toString();
+		product = response.get("product");
+		if(product != null)
+		{
+			logRow.Commerce_Product_ID = product.get("product_id");
+		}
+	}
+	else
+	{
+		logRow.Status = "Ready";
+		logRow.Error_Message = response.toString();
+	}
+}
+catch (e)
+{
+	logRow = Masked_Sync_Log[ID == logId];
+	logRow.Status = "Ready";
+	logRow.Error_Message = e;
+}

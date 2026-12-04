@@ -1,0 +1,18 @@
+{% comment %}
+Append this under the pasted storefront snippet only if you add a custom section
+in the theme editor. Footer Code does not use this block. Use one injection
+point, not both, or the page will contain two RFQ dialogs.
+{% endcomment %}
+{% schema %}
+{
+  "name": "JollyRx RFQ",
+  "available_in": {
+    "pages": ["index", "product", "collection"],
+    "footer-group": true
+  },
+  "settings": [],
+  "presets": [
+    { "name": "JollyRx RFQ" }
+  ]
+}
+{% endschema %}
