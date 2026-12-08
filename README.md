@@ -136,7 +136,7 @@ Product creation uses `POST https://commerce.zoho.<dc>/store/api/v1/products` wi
 
 **(c)** How AI was used, after you have actually done the steps above:
 
-> I used Cursor's coding agent to read Zoho's current docs and draft the first version of this prototype: Creator form workflows and the publish Add Records API, Commerce product import, footer code, and the create-product API. I created the Zoho trial, imported the fictional plants, pasted the Deluge and the footer snippet, and checked the live storefront against the vault. The agent also wrote a local allowlist test so a plant name cannot appear in the catalog payload.
+> I used chatgpt to read Zoho's current docs and draft the first version of this prototype: Creator form workflows and the publish Add Records API, Commerce product import, footer code, and the create-product API. I created the Zoho trial, imported the fictional plants, pasted the Deluge and the footer snippet, and checked the live storefront against the vault. The agent also wrote a local allowlist test so a plant name cannot appear in the catalog payload.
 
 Docs that shaped the draft:
 
